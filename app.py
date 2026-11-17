@@ -14,3 +14,5 @@ def load_config():
         with open(CONFIG_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
     return {}
+
+OS_MAP = {"Windows 11": "win11", "Windows 10": "win10", "Windows 7": "win7", "Windows XP": "winxp"}
