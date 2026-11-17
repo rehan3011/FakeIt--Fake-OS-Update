@@ -3,3 +3,18 @@
 
 ConfigFile := A_ScriptDir . "\config.json"
 PidFile := A_ScriptDir . "\ahk_listener.pid"
+
+FindBrowser() {
+    localAppData := EnvGet("LOCALAPPDATA")
+    paths := [
+        "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        "C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        localAppData . "\Microsoft\Edge\Application\msedge.exe",
+        "C:\Program Files\Google\Chrome\Application\chrome.exe"
+    ]
+    for p in paths {
+        if (p != "" && FileExist(p))
+            return p
+    }
+    return ""
+}
