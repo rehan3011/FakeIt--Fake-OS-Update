@@ -22,3 +22,6 @@ TYPE_MAP = {"Windows Update": "update", "Blue Screen Error (BSOD)": "bsod"}
 PID_FILE = APP_DIR / "ahk_listener.pid"
 def is_running():
     return PID_FILE.exists()
+
+STARTUP_DIR = pathlib.Path(os.path.expandvars(r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"))
+STARTUP_SHORTCUT = STARTUP_DIR / "FakeWindowsUpdateListener.lnk"
