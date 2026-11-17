@@ -30,3 +30,10 @@ LaunchFakeScreen() {
         Run(fileUrl)
     }
 }
+
+Tray := A_TrayMenu
+Tray.Delete()
+Tray.Add("Toggle Fake Screen", (*) => LaunchFakeScreen())
+Tray.Add("Exit", (*) => ExitApp())
+
+Hotkey("^!u", (*) => LaunchFakeScreen(), "On")
