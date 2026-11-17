@@ -4,6 +4,17 @@
 ConfigFile := A_ScriptDir . "\config.json"
 PidFile := A_ScriptDir . "\ahk_listener.pid"
 
+currentPid := DllCall("GetCurrentProcessId", "UInt")
+try FileAppend(String(currentPid), PidFile, "UTF-8")
+
+OnExit(CleanExit)
+CleanExit(ExitReason, ExitCode) {
+    global PidFile
+    try {
+        if FileExist(PidFile)
+            FileDelete(PidFile)
+    }
+}
 FindBrowser() {
     localAppData := EnvGet("LOCALAPPDATA")
     paths := [
