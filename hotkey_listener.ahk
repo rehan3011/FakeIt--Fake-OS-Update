@@ -18,3 +18,15 @@ FindBrowser() {
     }
     return ""
 }
+
+LaunchFakeScreen() {
+    browser := FindBrowser()
+    htmlPath := A_ScriptDir . "\screens\index.html"
+    fileUrl := "file:///" . StrReplace(htmlPath, "\", "/")
+    if (browser != "") {
+        cmd := '"' . browser . '" --app="' . fileUrl . '" --kiosk --edge-kiosk-type=fullscreen --no-first-run --disable-pinch'
+        Run(cmd)
+    } else {
+        Run(fileUrl)
+    }
+}
