@@ -1,6 +1,9 @@
 {
   "selected_os": "win11",
-  "screen_type": "update",
+  "screen_type": "bsod",
   "hotkey": "^!u",
-  "speed": "realistic"
+  "hotkey_display": "Ctrl + Alt + U",
+  "speed": "realistic",
+  "start_pct": 0,
+  "run_on_startup": true
 }
