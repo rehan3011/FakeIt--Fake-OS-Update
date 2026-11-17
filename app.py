@@ -16,3 +16,5 @@ def load_config():
     return {}
 
 OS_MAP = {"Windows 11": "win11", "Windows 10": "win10", "Windows 7": "win7", "Windows XP": "winxp"}
+
+TYPE_MAP = {"Windows Update": "update", "Blue Screen Error (BSOD)": "bsod"}
