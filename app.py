@@ -18,3 +18,7 @@ def load_config():
 OS_MAP = {"Windows 11": "win11", "Windows 10": "win10", "Windows 7": "win7", "Windows XP": "winxp"}
 
 TYPE_MAP = {"Windows Update": "update", "Blue Screen Error (BSOD)": "bsod"}
+
+PID_FILE = APP_DIR / "ahk_listener.pid"
+def is_running():
+    return PID_FILE.exists()
