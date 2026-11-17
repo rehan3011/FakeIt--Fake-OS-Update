@@ -41,5 +41,14 @@
       <p>DRIVER_IRQL_NOT_LESS_OR_EQUAL</p>
     </div>
   </div>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    let percent = 0;
+    function ticker() {
+      if (percent < 100) { percent++; document.querySelectorAll(".pct-val").forEach(e => e.textContent = percent); }
+      setTimeout(ticker, 3000);
+    }
+    setTimeout(ticker, 2000);
+  </script>
 </body>
 </html>
