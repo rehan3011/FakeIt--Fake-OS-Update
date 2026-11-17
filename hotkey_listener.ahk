@@ -47,4 +47,17 @@ Tray.Delete()
 Tray.Add("Toggle Fake Screen", (*) => LaunchFakeScreen())
 Tray.Add("Exit", (*) => ExitApp())
 
-Hotkey("^!u", (*) => LaunchFakeScreen(), "On")
+Global Toggle := 0
+ToggleFakeScreen(*) {
+    global Toggle
+    Toggle := !Toggle
+    SetTitleMatchMode(2)
+    if (Toggle) {
+        LaunchFakeScreen()
+    } else {
+        if WinExist("Fake Windows Update")
+            WinClose("Fake Windows Update")
+    }
+}
+Hotkey("^!u", ToggleFakeScreen, "On")
+
