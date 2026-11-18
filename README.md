@@ -9,6 +9,7 @@ A simple and minimal application to display fake Windows update screens or blue 
 - **Simple & Minimal UI:**
   - **OS Version Dropdown:** Select between `Windows 11`, `Windows 10`, `Windows 7`, or `Windows XP`.
   - **Screen Type Dropdown:** Select between `Windows Update` (realistic update progression) or `Blue Screen Error (BSOD)` (authentic crash screen).
+  - **Shortcut Key Dropdown:** Select preset key combinations (`Ctrl + Alt + U`, `Ctrl + Shift + U`, `Ctrl + Alt + W`, `Win + Ctrl + U`, `F9`, `F12`) or choose **`Custom Key...`** at the end of the dropdown to set your own custom combination (e.g. `Ctrl+Alt+K` or `F8`).
   - **"Run on Windows start" Tickbox:** When enabled, automatically installs the AutoHotkey background listener shortcut into your Windows Startup folder (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`), ensuring the global shortcut is active immediately whenever the system boots.
   - **Listener Status & Controls:** Minimal indicator showing whether the background listener is Active or Stopped, with a one-click toggle button and a screen preview button.
 

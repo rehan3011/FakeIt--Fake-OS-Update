@@ -5,5 +5,5 @@
   "hotkey_display": "Ctrl + Alt + U",
   "speed": "realistic",
   "start_pct": 0,
-  "run_on_startup": true
+  "run_on_startup": false
 }

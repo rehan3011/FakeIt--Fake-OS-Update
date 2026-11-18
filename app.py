@@ -2,17 +2,18 @@
 """
 Fake Windows Update - Minimal Control Center
 Simple & minimal interface for selecting OS version, screen type,
-toggling Windows startup autostart, and controlling the AutoHotkey background listener.
+custom shortcut key, toggling Windows startup, and controlling the background listener.
 """
 
 import os
 import sys
+import re
 import json
 import time
 import pathlib
 import subprocess
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 
 # Paths
 APP_DIR = pathlib.Path(__file__).parent.resolve()
@@ -41,6 +42,16 @@ TYPE_MAP = {
 }
 REVERSE_TYPE_MAP = {v: k for k, v in TYPE_MAP.items()}
 
+HOTKEY_PRESETS = [
+    ("Ctrl + Alt + U", "^!u"),
+    ("Ctrl + Shift + U", "^+u"),
+    ("Ctrl + Alt + W", "^!w"),
+    ("Win + Ctrl + U", "#^u"),
+    ("F9", "F9"),
+    ("F12", "F12"),
+    ("Custom Key...", "custom")
+]
+
 DEFAULT_CONFIG = {
     "selected_os": "win11",
     "screen_type": "update",
@@ -50,6 +61,60 @@ DEFAULT_CONFIG = {
     "start_pct": 0,
     "run_on_startup": False
 }
+
+
+def parse_shortcut(text):
+    """Convert human-readable shortcut or raw AHK string to (display_name, ahk_code)."""
+    text = text.strip()
+    if not text:
+        return None, None
+
+    # Handle raw AHK symbols
+    if any(text.startswith(m) for m in ['^', '!', '+', '#']):
+        mods = []
+        key = text
+        for symbol, name in [('^', 'Ctrl'), ('!', 'Alt'), ('+', 'Shift'), ('#', 'Win')]:
+            if symbol in key:
+                mods.append(name)
+                key = key.replace(symbol, '')
+        key = key.strip()
+        disp = ' + '.join(mods + [key.upper()]) if mods else key
+        ahk = ''
+        if 'Ctrl' in mods: ahk += '^'
+        if 'Alt' in mods: ahk += '!'
+        if 'Shift' in mods: ahk += '+'
+        if 'Win' in mods: ahk += '#'
+        ahk += key.lower() if len(key) == 1 else key
+        return disp, ahk
+
+    # Split by plus/minus/spaces
+    parts = [p.strip() for p in re.split(r'[\+\-\s]+', text) if p.strip()]
+    mods = []
+    key = ''
+    for p in parts:
+        plow = p.lower()
+        if plow in ['ctrl', 'control']:
+            mods.append('Ctrl')
+        elif plow in ['alt']:
+            mods.append('Alt')
+        elif plow in ['shift']:
+            mods.append('Shift')
+        elif plow in ['win', 'windows']:
+            mods.append('Win')
+        else:
+            key = p
+    if not key:
+        return None, None
+
+    disp_parts = []
+    ahk = ''
+    if 'Ctrl' in mods: disp_parts.append('Ctrl'); ahk += '^'
+    if 'Alt' in mods: disp_parts.append('Alt'); ahk += '!'
+    if 'Shift' in mods: disp_parts.append('Shift'); ahk += '+'
+    if 'Win' in mods: disp_parts.append('Win'); ahk += '#'
+    disp_parts.append(key.upper())
+    ahk += (key.lower() if len(key) == 1 else key)
+    return ' + '.join(disp_parts), ahk
 
 
 def load_config():
@@ -264,7 +329,7 @@ class MinimalApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Fake Windows Update")
-        self.geometry("420x440")
+        self.geometry("440x510")
         self.resizable(False, False)
 
         # Styling Palette
@@ -287,9 +352,12 @@ class MinimalApp(tk.Tk):
 
         current_os_key = self.config_data.get("selected_os", "win11")
         current_type_key = self.config_data.get("screen_type", "update")
+        self.current_hotkey_disp = self.config_data.get("hotkey_display", "Ctrl + Alt + U")
+        self.current_hotkey_ahk = self.config_data.get("hotkey", "^!u")
 
         self.os_var = tk.StringVar(value=REVERSE_OS_MAP.get(current_os_key, "Windows 11"))
         self.type_var = tk.StringVar(value=REVERSE_TYPE_MAP.get(current_type_key, "Windows Update"))
+        self.hotkey_disp_var = tk.StringVar(value=self.current_hotkey_disp)
         self.startup_var = tk.BooleanVar(value=startup_active)
         self.status_var = tk.StringVar(value="Checking...")
 
@@ -298,7 +366,7 @@ class MinimalApp(tk.Tk):
 
     def build_ui(self):
         # Outer Padding Container
-        container = tk.Frame(self, bg=self.bg, padx=26, pady=22)
+        container = tk.Frame(self, bg=self.bg, padx=26, pady=20)
         container.pack(fill="both", expand=True)
 
         # Minimal Header
@@ -313,16 +381,16 @@ class MinimalApp(tk.Tk):
 
         lbl_sub = tk.Label(
             container,
-            text="Select your screen and trigger via global shortcut.",
+            text="Select screen, choose shortcut, and trigger globally.",
             font=("Segoe UI", 9),
             fg=self.fg_muted,
             bg=self.bg
         )
-        lbl_sub.pack(anchor="w", pady=(2, 18))
+        lbl_sub.pack(anchor="w", pady=(2, 14))
 
         # Main Options Card
-        card = tk.Frame(container, bg=self.card_bg, padx=18, pady=16, bd=1, relief="solid")
-        card.pack(fill="x", pady=(0, 16))
+        card = tk.Frame(container, bg=self.card_bg, padx=18, pady=14, bd=1, relief="solid")
+        card.pack(fill="x", pady=(0, 14))
 
         # 1. OS Version Dropdown
         tk.Label(
@@ -331,7 +399,7 @@ class MinimalApp(tk.Tk):
             font=("Segoe UI", 10, "bold"),
             fg=self.fg,
             bg=self.card_bg
-        ).pack(anchor="w", pady=(0, 4))
+        ).pack(anchor="w", pady=(0, 3))
 
         self.combo_os = ttk.Combobox(
             card,
@@ -340,7 +408,7 @@ class MinimalApp(tk.Tk):
             state="readonly",
             font=("Segoe UI", 10)
         )
-        self.combo_os.pack(fill="x", pady=(0, 14))
+        self.combo_os.pack(fill="x", pady=(0, 10))
         self.combo_os.bind("<<ComboboxSelected>>", self.on_config_change)
 
         # 2. Screen Type Dropdown
@@ -350,7 +418,7 @@ class MinimalApp(tk.Tk):
             font=("Segoe UI", 10, "bold"),
             fg=self.fg,
             bg=self.card_bg
-        ).pack(anchor="w", pady=(0, 4))
+        ).pack(anchor="w", pady=(0, 3))
 
         self.combo_type = ttk.Combobox(
             card,
@@ -359,10 +427,36 @@ class MinimalApp(tk.Tk):
             state="readonly",
             font=("Segoe UI", 10)
         )
-        self.combo_type.pack(fill="x", pady=(0, 14))
+        self.combo_type.pack(fill="x", pady=(0, 10))
         self.combo_type.bind("<<ComboboxSelected>>", self.on_config_change)
 
-        # 3. Checkbox: "run on windows start"
+        # 3. Shortcut Key Dropdown (with Custom Key option at the end)
+        tk.Label(
+            card,
+            text="Shortcut Key:",
+            font=("Segoe UI", 10, "bold"),
+            fg=self.fg,
+            bg=self.card_bg
+        ).pack(anchor="w", pady=(0, 3))
+
+        # Build dropdown values
+        combo_keys = [p[0] for p in HOTKEY_PRESETS]
+        if self.current_hotkey_disp not in [p[0] for p in HOTKEY_PRESETS[:-1]]:
+            # It's an existing custom key, insert it before "Custom Key..."
+            combo_keys.insert(-1, f"Custom: {self.current_hotkey_disp}")
+            self.hotkey_disp_var.set(f"Custom: {self.current_hotkey_disp}")
+
+        self.combo_hotkey = ttk.Combobox(
+            card,
+            textvariable=self.hotkey_disp_var,
+            values=combo_keys,
+            state="readonly",
+            font=("Segoe UI", 10)
+        )
+        self.combo_hotkey.pack(fill="x", pady=(0, 10))
+        self.combo_hotkey.bind("<<ComboboxSelected>>", self.on_hotkey_dropdown_selected)
+
+        # 4. Checkbox: "Run on Windows start"
         self.chk_startup = tk.Checkbutton(
             card,
             text="Run on Windows start",
@@ -379,7 +473,7 @@ class MinimalApp(tk.Tk):
 
         # Status & Hotkey Info
         status_box = tk.Frame(container, bg=self.bg)
-        status_box.pack(fill="x", pady=(0, 14))
+        status_box.pack(fill="x", pady=(0, 12))
 
         self.lbl_status = tk.Label(
             status_box,
@@ -427,15 +521,78 @@ class MinimalApp(tk.Tk):
         self.btn_test.pack(side="right", fill="x", expand=True)
 
         # Subtle bottom shortcuts note
-        lbl_hint = tk.Label(
+        self.lbl_hint = tk.Label(
             container,
-            text="Toggle Key: Ctrl+Alt+U (Press to Show / Press again to Hide)\nAll other keys & mouse cursor are locked while screen is active.",
+            text=f"Toggle Key: {self.current_hotkey_disp} (Press to Show / Press again to Hide)\nAll other keys & mouse cursor are locked while screen is active.",
             font=("Segoe UI", 8),
             fg=self.fg_muted,
             bg=self.bg,
             justify="center"
         )
-        lbl_hint.pack(side="bottom", pady=(4, 0))
+        self.lbl_hint.pack(side="bottom", pady=(2, 0))
+
+    def on_hotkey_dropdown_selected(self, event=None):
+        selected = self.combo_hotkey.get()
+
+        if selected == "Custom Key...":
+            # Prompt user for custom shortcut
+            custom_input = simpledialog.askstring(
+                "Custom Shortcut Key",
+                "Enter your custom shortcut key combination:\n(e.g., 'Ctrl+Alt+K', 'Ctrl+Shift+F10', or 'F8')",
+                parent=self
+            )
+            if custom_input:
+                disp, ahk = parse_shortcut(custom_input)
+                if disp and ahk:
+                    self.current_hotkey_disp = disp
+                    self.current_hotkey_ahk = ahk
+
+                    # Update dropdown values
+                    new_val = f"Custom: {disp}"
+                    cur_values = list(self.combo_hotkey["values"])
+                    if "Custom Key..." in cur_values:
+                        idx = cur_values.index("Custom Key...")
+                        cur_values.insert(idx, new_val)
+                    else:
+                        cur_values.append(new_val)
+                    self.combo_hotkey["values"] = cur_values
+                    self.combo_hotkey.set(new_val)
+                    self.hotkey_disp_var.set(new_val)
+
+                    self.apply_hotkey_change()
+                    messagebox.showinfo("Custom Key Set", f"Shortcut successfully set to:\n{disp}")
+                else:
+                    messagebox.showerror("Invalid Shortcut", "Could not understand that key combination.\nPlease try formats like 'Ctrl+Alt+K' or 'F8'.")
+                    self.combo_hotkey.set(self.current_hotkey_disp)
+            else:
+                self.combo_hotkey.set(self.current_hotkey_disp)
+        else:
+            # Check presets
+            for name, code in HOTKEY_PRESETS:
+                if name == selected:
+                    self.current_hotkey_disp = name
+                    self.current_hotkey_ahk = code
+                    self.apply_hotkey_change()
+                    break
+
+    def apply_hotkey_change(self):
+        cfg = load_config()
+        cfg["hotkey"] = self.current_hotkey_ahk
+        cfg["hotkey_display"] = self.current_hotkey_disp
+        save_config(cfg)
+
+        self.lbl_hint.config(
+            text=f"Toggle Key: {self.current_hotkey_disp} (Press to Show / Press again to Hide)\nAll other keys & mouse cursor are locked while screen is active."
+        )
+
+        # If listener is currently running, restart it to reload new hotkey
+        is_running, _ = get_listener_status()
+        if is_running:
+            stop_listener()
+            time.sleep(0.3)
+            start_listener()
+
+        self.poll_status()
 
     def on_config_change(self, event=None):
         os_key = OS_MAP.get(self.os_var.get(), "win11")
@@ -453,7 +610,6 @@ class MinimalApp(tk.Tk):
 
         ok, msg = set_startup_shortcut(enabled)
         if enabled and ok:
-            # Also start listener now if not running
             start_listener()
             messagebox.showinfo("Windows Startup", "AutoHotkey script added to Windows Startup folder.\nIt will automatically launch in the background when the system boots!")
         elif not enabled and ok:
@@ -478,7 +634,7 @@ class MinimalApp(tk.Tk):
     def poll_status(self):
         is_running, pid = get_listener_status()
         if is_running:
-            self.status_var.set(f"● Listener Active (PID: {pid}) • Press Ctrl+Alt+U to toggle")
+            self.status_var.set(f"● Listener Active (PID: {pid}) • Press {self.current_hotkey_disp} to toggle")
             self.lbl_status.config(fg=self.green)
             self.btn_toggle_listener.config(
                 text="Stop Background Listener",
