@@ -32,7 +32,11 @@ OS_MAP = {
     "Windows 11": "win11",
     "Windows 10": "win10",
     "Windows 7": "win7",
-    "Windows XP": "winxp"
+    "Windows XP": "winxp",
+    "macOS (Apple)": "macos",
+    "Ubuntu 22.04 LTS": "ubuntu",
+    "ChromeOS": "chromeos",
+    "Android System": "android"
 }
 REVERSE_OS_MAP = {v: k for k, v in OS_MAP.items()}
 
