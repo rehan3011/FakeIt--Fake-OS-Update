@@ -129,10 +129,12 @@ ToggleFakeScreen(*) {
         try WinShow("ahk_class Shell_TrayWnd")
 
         ; Close fake screen window
-        if WinExist("Fake Windows Update") {
-            WinClose("Fake Windows Update")
-            if !WinWaitClose("Fake Windows Update", , 0.5) {
-                try WinKill("Fake Windows Update")
+        for title in ["Fake OS Update", "Fake Windows Update"] {
+            if WinExist(title) {
+                WinClose(title)
+                if !WinWaitClose(title, , 0.5) {
+                    try WinKill(title)
+                }
             }
         }
     }
@@ -156,7 +158,7 @@ SetupKeyLockdown(activeKey) {
     keysToBlock := [
         "a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z",
         "0","1","2","3","4","5","6","7","8","9",
-        "Space","Enter","Tab","Esc","BS","Del","Ins","Home","End","PgUp","PgDn",
+        "Space","Enter","Tab","BS","Del","Ins","Home","End","PgUp","PgDn",
         "Up","Down","Left","Right",
         "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12",
         "LWin","RWin","AppsKey","PrintScreen","ScrollLock","Pause"
@@ -185,7 +187,11 @@ RWin::return
 +^Esc::return
 !Esc::return
 !Space::return
-Esc::return
 Space::return
 Enter::return
+; Press Esc anytime while fake screen is active to exit cleanly
+Esc::
+{
+    ToggleFakeScreen()
+}
 #HotIf

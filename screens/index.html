@@ -857,8 +857,12 @@
       setTimeout(ticker, getNextDelay());
     }
 
-    // Suppress all keyboard input inside the screen
+    // Suppress keyboard input inside the screen, allowing Escape key to exit
     window.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        window.close();
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       return false;
