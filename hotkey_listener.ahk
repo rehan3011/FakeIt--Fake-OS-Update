@@ -128,8 +128,40 @@ ReadConfigBool(key, defaultVal := false) {
     return defaultVal
 }
 
+Global FakeScreenPid := 0
+
+; Safely close ONLY the fake update screen window without touching any other apps
+CloseFakeScreen() {
+    global FakeScreenPid
+    exactTitle := "__AGY_FAKE_OS_UPDATE_SCREEN__"
+
+    ; Use exact title match mode (3) so no other application or folder window is EVER matched
+    prevMode := A_TitleMatchMode
+    SetTitleMatchMode(3)
+
+    ; Close window with the exact unique title
+    while (hWnd := WinExist(exactTitle)) {
+        try PostMessage(0x0010, 0, 0, , hWnd) ; WM_CLOSE
+        if !WinWaitClose(hWnd, , 0.4) {
+            try WinClose(hWnd)
+            if !WinWaitClose(hWnd, , 0.3) {
+                try WinKill(hWnd)
+            }
+        }
+    }
+
+    SetTitleMatchMode(prevMode)
+
+    ; Terminate the recorded browser process PID if still running
+    if (FakeScreenPid > 0) {
+        try ProcessClose(FakeScreenPid)
+        FakeScreenPid := 0
+    }
+}
+
 ; Launch the fullscreen fake update screen
 LaunchFakeScreen() {
+    global FakeScreenPid
     os := ReadConfigVal("selected_os", "win11")
     screenType := ReadConfigVal("screen_type", "update")
     speed := ReadConfigVal("speed", "realistic")
@@ -139,11 +171,12 @@ LaunchFakeScreen() {
     htmlPath := A_ScriptDir . "\screens\index.html"
     fileUrl := "file:///" . StrReplace(htmlPath, "\", "/") . "?os=" . os . "&type=" . screenType . "&speed=" . speed . "&start=" . startPct
 
+    FakeScreenPid := 0
     if (browser != "") {
         cmd := '"' . browser . '" --app="' . fileUrl . '" --kiosk --edge-kiosk-type=fullscreen --no-first-run --disable-pinch'
-        Run(cmd)
+        try Run(cmd, , , &FakeScreenPid)
     } else {
-        Run(fileUrl)
+        try Run(fileUrl, , , &FakeScreenPid)
     }
 }
 
@@ -151,7 +184,6 @@ LaunchFakeScreen() {
 ToggleFakeScreen(*) {
     global Toggle
     Toggle := !Toggle
-    SetTitleMatchMode(2)
 
     if (Toggle) {
         ; --- ACTIVATE FAKE UPDATE SCREEN ---
@@ -175,15 +207,8 @@ ToggleFakeScreen(*) {
         SystemCursor(false)
         try WinShow("ahk_class Shell_TrayWnd")
 
-        ; Close fake screen window
-        for title in ["Fake OS Update", "Fake Windows Update"] {
-            if WinExist(title) {
-                WinClose(title)
-                if !WinWaitClose(title, , 0.5) {
-                    try WinKill(title)
-                }
-            }
-        }
+        ; Safely close ONLY the fake update screen
+        CloseFakeScreen()
     }
 }
 
