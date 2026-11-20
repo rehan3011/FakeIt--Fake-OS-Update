@@ -1,9 +1,9 @@
 {
-  "selected_os": "ubuntu",
+  "selected_os": "win11",
   "screen_type": "update",
   "hotkey": "^`",
   "hotkey_display": "Ctrl + `",
   "speed": "realistic",
   "start_pct": 0,
-  "run_on_startup": false
+  "start_on_boot": false
 }

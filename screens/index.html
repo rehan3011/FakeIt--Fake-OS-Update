@@ -932,6 +932,17 @@
       return false;
     }, true);
 
+    // Force immediate cursor clearing on load so no pointer appears even before moving
+    function clearCursorNow() {
+      try {
+        document.documentElement.style.cursor = 'none';
+        document.body.style.cursor = 'none';
+        window.dispatchEvent(new MouseEvent('mousemove', { clientX: -100, clientY: -100 }));
+      } catch (e) {}
+    }
+    window.addEventListener('DOMContentLoaded', clearCursorNow);
+    window.addEventListener('load', clearCursorNow);
+
     // Disable right-click & selection
     window.addEventListener('contextmenu', function(e) { e.preventDefault(); });
     window.addEventListener('selectstart', function(e) { e.preventDefault(); });

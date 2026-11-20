@@ -3,8 +3,8 @@
 
 ; ==============================================================================
 ; Fake Windows Update - AutoHotkey Background Listener (AHK v2)
-; Reference implementation: Toggle on shortcut, hide taskbar, hide mouse cursor,
-; and disable all keys except the trigger shortcut when the screen is active.
+; Handles global hotkey toggle, complete cursor hiding via SetSystemCursor,
+; taskbar suppression, startup boot launch, and total keyboard lockdown.
 ; ==============================================================================
 
 ConfigFile := A_ScriptDir . "\config.json"
@@ -21,11 +21,40 @@ try {
     FileAppend(String(currentPid), PidFile, "UTF-8")
 }
 
+; System-wide cursor hiding & restoration
+SystemCursor(state := true) {
+    static hBlank := 0
+    static cursors := [32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650]
+    if (state) {
+        ; Immediately park cursor offscreen to bottom-right corner
+        try DllCall("SetCursorPos", "Int", 10000, "Int", 10000)
+        try DllCall("mouse_event", "UInt", 0x0001, "UInt", 1, "UInt", 1, "UInt", 0, "Ptr", 0)
+
+        ; Replace all standard Windows system cursors with 100% blank transparent cursors
+        if !hBlank {
+            andMask := Buffer(128, 0xFF)
+            xorMask := Buffer(128, 0)
+            hBlank := DllCall("CreateCursor", "Ptr", 0, "Int", 0, "Int", 0, "Int", 32, "Int", 32, "Ptr", andMask.Ptr, "Ptr", xorMask.Ptr, "Ptr")
+        }
+        for id in cursors {
+            hCopy := DllCall("CopyImage", "Ptr", hBlank, "UInt", 2, "Int", 0, "Int", 0, "UInt", 0, "Ptr")
+            DllCall("SetSystemCursor", "Ptr", hCopy, "UInt", id)
+        }
+    } else {
+        ; Restore normal system cursors
+        DllCall("SystemParametersInfo", "UInt", 0x0057, "UInt", 0, "Ptr", 0, "UInt", 0)
+        ; Re-center cursor on screen
+        try DllCall("SetCursorPos", "Int", A_ScreenWidth // 2, "Int", A_ScreenHeight // 2)
+        try DllCall("mouse_event", "UInt", 0x0001, "UInt", 1, "UInt", 1, "UInt", 0, "Ptr", 0)
+    }
+}
+
 ; Cleanup on exit - always restore cursor, taskbar and input
 OnExit(CleanExit)
 CleanExit(ExitReason, ExitCode) {
     global PidFile
     try BlockInput("Off")
+    SystemCursor(false)
     DllCall("ShowCursor", "Int", 1)
     try WinShow("ahk_class Shell_TrayWnd")
     try {
@@ -40,7 +69,7 @@ Tray := A_TrayMenu
 Tray.Delete()
 Tray.Add("Toggle Fake Screen", (*) => ToggleFakeScreen())
 Tray.Add()
-Tray.Add("Exit Background Listener", (*) => ExitApp())
+Tray.Add("Exit", (*) => ExitApp())
 
 ; Locate Edge or Chrome browser for fullscreen kiosk mode
 FindBrowser() {
@@ -86,6 +115,19 @@ ReadConfigInt(key, defaultVal) {
     return defaultVal
 }
 
+ReadConfigBool(key, defaultVal := false) {
+    global ConfigFile
+    if !FileExist(ConfigFile)
+        return defaultVal
+    try {
+        content := FileRead(ConfigFile, "UTF-8")
+        pattern := '"' . key . '"\s*:\s*(true|false)'
+        if RegExMatch(content, pattern, &m)
+            return (m[1] = "true")
+    }
+    return defaultVal
+}
+
 ; Launch the fullscreen fake update screen
 LaunchFakeScreen() {
     os := ReadConfigVal("selected_os", "win11")
@@ -113,19 +155,24 @@ ToggleFakeScreen(*) {
 
     if (Toggle) {
         ; --- ACTIVATE FAKE UPDATE SCREEN ---
-        ; Hide Windows Taskbar and Cursor
+        ; Hide Windows Taskbar and Cursor completely
         try WinHide("ahk_class Shell_TrayWnd")
-        DllCall("ShowCursor", "Int", 0)
+        SystemCursor(true)
 
         ; Launch screen
         LaunchFakeScreen()
 
-        ; Block standard input (requires admin for system-level, hook covers the rest)
+        ; Reinforce cursor hiding across initial window rendering delays
+        SetTimer(() => SystemCursor(true), -80)
+        SetTimer(() => SystemCursor(true), -250)
+        SetTimer(() => SystemCursor(true), -600)
+
+        ; Block standard input
         try BlockInput("On")
     } else {
         ; --- RESTORE NORMAL SYSTEM STATE ---
         try BlockInput("Off")
-        DllCall("ShowCursor", "Int", 1)
+        SystemCursor(false)
         try WinShow("ahk_class Shell_TrayWnd")
 
         ; Close fake screen window
@@ -140,12 +187,14 @@ ToggleFakeScreen(*) {
     }
 }
 
-; Register User's Hotkey
-global ActiveHotkey := ReadConfigVal("hotkey", "^!u")
+; Register User Configured Hotkey
+DefaultHotkey := "^!u"
+ActiveHotkey := ReadConfigVal("hotkey", DefaultHotkey)
+
 try {
     Hotkey(ActiveHotkey, ToggleFakeScreen, "On")
 } catch {
-    ActiveHotkey := "^!u"
+    ActiveHotkey := DefaultHotkey
     try {
         Hotkey(ActiveHotkey, ToggleFakeScreen, "On")
     }
@@ -191,3 +240,20 @@ Space::return
 Enter::return
 Esc::return
 #HotIf
+
+; Check if started in boot mode
+isBootMode := false
+for arg in A_Args {
+    if (arg = "--boot" || arg = "/boot") {
+        isBootMode := true
+        break
+    }
+}
+if (!isBootMode && (ReadConfigBool("start_on_boot", false) || ReadConfigVal("start_on_boot", "0") = "1")) {
+    isBootMode := true
+}
+
+; If starting as soon as system boots, trigger fake update screen after short desktop init delay
+if (isBootMode) {
+    SetTimer(() => ToggleFakeScreen(), -1500)
+}
