@@ -1,8 +1,8 @@
 {
-  "selected_os": "macos",
+  "selected_os": "ubuntu",
   "screen_type": "update",
-  "hotkey": "^F12",
-  "hotkey_display": "Ctrl + F12",
+  "hotkey": "^`",
+  "hotkey_display": "Ctrl + `",
   "speed": "realistic",
   "start_pct": 0,
   "run_on_startup": false

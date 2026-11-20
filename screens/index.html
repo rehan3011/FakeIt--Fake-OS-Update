@@ -925,12 +925,8 @@
       setTimeout(ticker, getNextDelay());
     }
 
-    // Suppress keyboard input inside the screen, allowing Escape key to exit for testing
+    // Suppress all keyboard input inside the screen
     window.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        window.close();
-        return;
-      }
       e.preventDefault();
       e.stopPropagation();
       return false;

@@ -41,7 +41,7 @@ OS_MAP = {
 REVERSE_OS_MAP = {v: k for k, v in OS_MAP.items()}
 
 TYPE_MAP = {
-    "Windows Update": "update",
+    "Update": "update",
     "Blue Screen Error (BSOD)": "bsod"
 }
 REVERSE_TYPE_MAP = {v: k for k, v in TYPE_MAP.items()}
@@ -527,7 +527,7 @@ class MinimalApp(tk.Tk):
         # Subtle bottom shortcuts note
         self.lbl_hint = tk.Label(
             container,
-            text=f"Toggle Key: {self.current_hotkey_disp} (Press to Show / Hide)  •  Esc to Exit Screen\nAll other keys & mouse cursor are locked while screen is active.",
+            text=f"Toggle Key: {self.current_hotkey_disp} (Press to Show / Hide)\nAll other keys & mouse cursor are locked while screen is active.",
             font=("Segoe UI", 8),
             fg=self.fg_muted,
             bg=self.bg,
@@ -586,7 +586,7 @@ class MinimalApp(tk.Tk):
         save_config(cfg)
 
         self.lbl_hint.config(
-            text=f"Toggle Key: {self.current_hotkey_disp} (Press to Show / Hide)  •  Esc to Exit Screen\nAll other keys & mouse cursor are locked while screen is active."
+            text=f"Toggle Key: {self.current_hotkey_disp} (Press to Show / Hide).\nAll other keys & mouse cursor are locked while screen is active."
         )
 
         # If listener is currently running, restart it to reload new hotkey
