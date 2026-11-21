@@ -445,24 +445,12 @@ class ProfessionalApp(tk.Tk):
 
         lbl_title = tk.Label(
             title_row,
-            text="🛡️ Fake OS Update",
+            text="Fake OS Update",
             font=("Segoe UI", 16, "bold"),
             fg=self.fg,
             bg=self.bg
         )
         lbl_title.pack(side="left")
-
-        # Pro Badge
-        lbl_badge = tk.Label(
-            title_row,
-            text="PRO",
-            font=("Segoe UI", 8, "bold"),
-            fg="#93c5fd",
-            bg="#1e3a8a",
-            padx=7,
-            pady=2
-        )
-        lbl_badge.pack(side="left", padx=(10, 0))
 
         # Status Dot Pill
         self.lbl_status_pill = tk.Label(
