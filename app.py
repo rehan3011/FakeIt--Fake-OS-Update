@@ -334,8 +334,8 @@ def restart_listener():
     return start_listener()
 
 
-def set_startup_shortcut(enable: bool):
-    """Configures the Windows Startup shortcut to immediately launch the screen upon system boot."""
+def set_startup_shortcut(enable: bool, show_on_boot: bool = True):
+    """Configures the Windows Startup shortcut for the listener (optionally showing the screen on boot)."""
     try:
         if enable:
             ahk_exe = find_ahk_executable()
@@ -343,22 +343,24 @@ def set_startup_shortcut(enable: bool):
                 return False, "AutoHotkey executable not found."
 
             STARTUP_DIR.mkdir(parents=True, exist_ok=True)
-            # Create shortcut with --boot argument cleanly using PowerShell
+            boot_arg = " --boot" if show_on_boot else ""
+            desc = "FakeIt Automatic Boot Launch" if show_on_boot else "FakeIt Background Hotkey Listener"
             icon_line = f"$s.IconLocation = '{str(ICON_ICO)}'; " if ICON_ICO.exists() else ""
             ps_cmd = (
                 f"$ws = New-Object -ComObject WScript.Shell; "
                 f"$s = $ws.CreateShortcut('{str(STARTUP_SHORTCUT)}'); "
                 f"$s.TargetPath = '{str(ahk_exe)}'; "
-                f"$s.Arguments = [char]34 + '{str(AHK_SCRIPT)}' + [char]34 + ' --boot'; "
+                f"$s.Arguments = [char]34 + '{str(AHK_SCRIPT)}' + [char]34 + '{boot_arg}'; "
                 f"$s.WorkingDirectory = '{str(APP_DIR)}'; "
                 f"{icon_line}"
-                f"$s.Description = 'FakeIt Automatic Boot Launch'; "
+                f"$s.Description = '{desc}'; "
                 f"$s.Save()"
             )
             subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True)
             if LEGACY_STARTUP_SHORTCUT.exists():
                 LEGACY_STARTUP_SHORTCUT.unlink(missing_ok=True)
-            return True, "Added to Windows Startup with boot launch"
+            mode_msg = "with boot launch" if show_on_boot else "in background listener-only mode"
+            return True, f"Added to Windows Startup {mode_msg}"
         else:
             if STARTUP_SHORTCUT.exists():
                 STARTUP_SHORTCUT.unlink(missing_ok=True)
@@ -678,7 +680,7 @@ class ProfessionalApp(tk.Tk):
 
         lbl_bg_help = tk.Label(
             card,
-            text="Does not start on boot — stays silently in the background until triggered by your shortcut key.",
+            text="Starts the listener silently in the background on boot — won't show the screen until you press your shortcut key.",
             font=("Segoe UI", 8),
             fg=self.fg_muted,
             bg=self.card_bg,
@@ -788,18 +790,17 @@ class ProfessionalApp(tk.Tk):
         cfg["shortcut_only_bg"] = not enabled
         save_config(cfg)
 
-        ok, msg = set_startup_shortcut(enabled)
+        ok, msg = set_startup_shortcut(True, show_on_boot=enabled)
+        start_listener()
         if enabled and ok:
-            start_listener()
             messagebox.showinfo(
                 "Boot Launch Enabled",
                 "Start on boot is enabled!\nThe fake update screen will appear on Windows boot and stay running in the background.\n\nPress your shortcut key anytime to show or hide the screen."
             )
         elif not enabled and ok:
-            start_listener()
             messagebox.showinfo(
                 "Shortcut-Only Mode Enabled",
-                "Start on boot has been disabled.\nThe listener will stay in the background until you trigger it with your shortcut key."
+                "The listener will start silently in the background on boot and won't show the screen until you press your shortcut key."
             )
 
     def on_bg_only_toggle(self):
@@ -811,16 +812,19 @@ class ProfessionalApp(tk.Tk):
             cfg["shortcut_only_bg"] = True
             save_config(cfg)
 
-            set_startup_shortcut(False)
+            ok, msg = set_startup_shortcut(True, show_on_boot=False)
             start_listener()
-            messagebox.showinfo(
-                "Shortcut-Only Mode Enabled",
-                "Start on boot is disabled.\nThe listener will stay silently in the background until you trigger it with your shortcut key."
-            )
+            if ok:
+                messagebox.showinfo(
+                    "Shortcut-Only Mode Enabled",
+                    "The listener will start silently in the background on boot and won't show the screen until you press your shortcut key."
+                )
         else:
             cfg = load_config()
             cfg["shortcut_only_bg"] = False
             save_config(cfg)
+            if not self.boot_var.get():
+                set_startup_shortcut(False)
 
     def on_preview_screen(self):
         self.on_config_change()
