@@ -430,8 +430,8 @@ def launch_screen(os_key=None, type_key=None):
 class ProfessionalApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("FakeIt — Control Center")
-        self.geometry("480x615")
+        self.title("FakeIt")
+        self.geometry("420x445")
         self.resizable(False, False)
 
         # Apply application icon
@@ -446,19 +446,19 @@ class ProfessionalApp(tk.Tk):
                 full_icon = tk.PhotoImage(file=str(ICON_PNG))
                 self.iconphoto(True, full_icon)
                 self._window_icon = full_icon
-                self._header_icon = full_icon.subsample(8, 8)
+                self._header_icon = full_icon.subsample(9, 9)
         except Exception:
             pass
 
-        # Professional Dark Surface Palette
-        self.bg = "#0f0f12"          # Deep obsidian
-        self.card_bg = "#18181c"     # Elevated card
-        self.border = "#282830"      # Subtle separator
-        self.fg = "#fafafa"          # Crisp white text
-        self.fg_muted = "#9ca3af"    # Muted secondary text
-        self.accent = "#0078d4"      # Windows Fluent Blue
-        self.accent_hover = "#1084d8"
-        self.green = "#10b981"       # Emerald active indicator
+        # Restrained matte dark palette
+        self.bg = "#141416"          # Window surface
+        self.card_bg = "#141416"     # Flat surface (no nested box)
+        self.input_bg = "#1e1e22"    # Form field background
+        self.border = "#26262a"      # Hairline divider
+        self.fg = "#f0f0f2"          # Primary text
+        self.fg_muted = "#8b8b93"    # Secondary text
+        self.accent = "#3b9eff"      # Subtle saving indicator
+        self.green = "#34c77b"       # Quiet running indicator
 
         self.configure(bg=self.bg)
 
@@ -501,120 +501,114 @@ class ProfessionalApp(tk.Tk):
         except Exception:
             pass
 
-        # Configure professional dark combobox styling
+        # Configure minimal dark combobox styling
         style.configure(
             "TCombobox",
-            fieldbackground="#242429",
-            background="#242429",
-            foreground="#f4f4f5",
-            selectbackground="#0078d4",
-            selectforeground="#ffffff",
-            padding=6,
-            arrowsize=14
+            fieldbackground=self.input_bg,
+            background=self.input_bg,
+            foreground=self.fg,
+            bordercolor=self.border,
+            lightcolor=self.border,
+            darkcolor=self.border,
+            arrowcolor=self.fg_muted,
+            selectbackground=self.input_bg,
+            selectforeground=self.fg,
+            padding=(10, 7),
+            arrowsize=13
         )
         style.map(
             "TCombobox",
-            fieldbackground=[("readonly", "#242429")],
-            selectbackground=[("readonly", "#242429")],
-            selectforeground=[("readonly", "#f4f4f5")]
+            fieldbackground=[("readonly", self.input_bg), ("focus", "#242429")],
+            bordercolor=[("focus", "#3f3f46")],
+            selectbackground=[("readonly", self.input_bg)],
+            selectforeground=[("readonly", self.fg)],
+            arrowcolor=[("active", self.fg)]
         )
+        self.option_add("*TCombobox*Listbox.background", self.input_bg)
+        self.option_add("*TCombobox*Listbox.foreground", self.fg)
+        self.option_add("*TCombobox*Listbox.selectBackground", "#2e2e36")
+        self.option_add("*TCombobox*Listbox.selectForeground", self.fg)
+        self.option_add("*TCombobox*Listbox.font", ("Segoe UI", 10))
 
     def build_ui(self):
-        # Outer Padding Container
-        container = tk.Frame(self, bg=self.bg, padx=28, pady=24)
+        container = tk.Frame(self, bg=self.bg, padx=26, pady=22)
         container.pack(fill="both", expand=True)
 
-        # Header Section
-        header_frame = tk.Frame(container, bg=self.bg)
-        header_frame.pack(fill="x", pady=(0, 16))
-
-        title_row = tk.Frame(header_frame, bg=self.bg)
-        title_row.pack(fill="x")
+        # Header
+        title_row = tk.Frame(container, bg=self.bg)
+        title_row.pack(fill="x", pady=(0, 16))
 
         if self._header_icon is not None:
-            lbl_logo = tk.Label(title_row, image=self._header_icon, bg=self.bg)
-            lbl_logo.pack(side="left", padx=(0, 8))
+            tk.Label(title_row, image=self._header_icon, bg=self.bg).pack(side="left", padx=(0, 9))
 
-        lbl_title = tk.Label(
+        tk.Label(
             title_row,
             text="FakeIt",
-            font=("Segoe UI", 16, "bold"),
+            font=("Segoe UI", 14, "bold"),
             fg=self.fg,
             bg=self.bg
-        )
-        lbl_title.pack(side="left")
+        ).pack(side="left")
 
-        # Status Dot Pill
         self.lbl_status_pill = tk.Label(
             title_row,
             text="● Active",
-            font=("Segoe UI", 9, "bold"),
+            font=("Segoe UI", 9),
             fg=self.green,
             bg=self.bg
         )
         self.lbl_status_pill.pack(side="right")
 
-        lbl_sub = tk.Label(
-            header_frame,
-            text="Realistic simulation with cursor hiding & complete keyboard lockdown.",
+        # Hairline divider
+        tk.Frame(container, bg=self.border, height=1).pack(fill="x", pady=(0, 18))
+
+        # 1. Operating system
+        tk.Label(
+            container,
+            text="Operating system",
             font=("Segoe UI", 9),
             fg=self.fg_muted,
             bg=self.bg
-        )
-        lbl_sub.pack(anchor="w", pady=(3, 0))
-
-        # Main Configuration Card
-        card = tk.Frame(container, bg=self.card_bg, padx=20, pady=18, highlightthickness=1, highlightbackground=self.border)
-        card.pack(fill="x", pady=(0, 16))
-
-        # 1. Operating System
-        tk.Label(
-            card,
-            text="Operating System:",
-            font=("Segoe UI", 9, "bold"),
-            fg=self.fg,
-            bg=self.card_bg
-        ).pack(anchor="w", pady=(0, 4))
+        ).pack(anchor="w", pady=(0, 5))
 
         self.combo_os = ttk.Combobox(
-            card,
+            container,
             textvariable=self.os_var,
             values=list(OS_MAP.keys()),
             state="readonly",
             font=("Segoe UI", 10),
             style="TCombobox"
         )
-        self.combo_os.pack(fill="x", pady=(0, 12))
+        self.combo_os.pack(fill="x", pady=(0, 14))
         self.combo_os.bind("<<ComboboxSelected>>", self.on_config_change)
 
-        # 2. Screen Mode
+        # 2. Screen mode
         tk.Label(
-            card,
-            text="Screen Mode:",
-            font=("Segoe UI", 9, "bold"),
-            fg=self.fg,
-            bg=self.card_bg
-        ).pack(anchor="w", pady=(0, 4))
+            container,
+            text="Screen mode",
+            font=("Segoe UI", 9),
+            fg=self.fg_muted,
+            bg=self.bg
+        ).pack(anchor="w", pady=(0, 5))
 
         self.combo_type = ttk.Combobox(
-            card,
+            container,
             textvariable=self.type_var,
             values=list(TYPE_MAP.keys()),
             state="readonly",
             font=("Segoe UI", 10),
             style="TCombobox"
         )
-        self.combo_type.pack(fill="x", pady=(0, 12))
+        self.combo_type.pack(fill="x", pady=(0, 14))
         self.combo_type.bind("<<ComboboxSelected>>", self.on_config_change)
 
-        # 3. Shortcut Key Dropdown
+        # 3. Shortcut
         tk.Label(
-            card,
-            text="Toggle Shortcut Key:",
-            font=("Segoe UI", 9, "bold"),
-            fg=self.fg,
-            bg=self.card_bg
-        ).pack(anchor="w", pady=(0, 4))
+            container,
+            text="Shortcut",
+            font=("Segoe UI", 9),
+            fg=self.fg_muted,
+            bg=self.bg
+        ).pack(anchor="w", pady=(0, 5))
 
         combo_keys = [p[0] for p in HOTKEY_PRESETS]
         if self.current_hotkey_disp not in [p[0] for p in HOTKEY_PRESETS[:-1]]:
@@ -622,105 +616,79 @@ class ProfessionalApp(tk.Tk):
             self.hotkey_disp_var.set(f"Custom: {self.current_hotkey_disp}")
 
         self.combo_hotkey = ttk.Combobox(
-            card,
+            container,
             textvariable=self.hotkey_disp_var,
             values=combo_keys,
             state="readonly",
             font=("Segoe UI", 10),
             style="TCombobox"
         )
-        self.combo_hotkey.pack(fill="x", pady=(0, 14))
+        self.combo_hotkey.pack(fill="x", pady=(0, 18))
         self.combo_hotkey.bind("<<ComboboxSelected>>", self.on_hotkey_dropdown_selected)
 
-        # Card Divider Line
-        sep = tk.Frame(card, bg=self.border, height=1)
-        sep.pack(fill="x", pady=(2, 12))
+        # Hairline divider
+        tk.Frame(container, bg=self.border, height=1).pack(fill="x", pady=(0, 16))
 
-        # 4. Feature: Startup & Background Behavior (two mutually exclusive modes)
-        boot_row = tk.Frame(card, bg=self.card_bg)
-        boot_row.pack(fill="x", anchor="w")
-
+        # Startup options (two mutually exclusive modes)
         self.chk_boot = tk.Checkbutton(
-            boot_row,
-            text="Start on boot (stays in background)",
+            container,
+            text="Start on boot",
             variable=self.boot_var,
-            font=("Segoe UI", 10, "bold"),
+            font=("Segoe UI", 10),
             fg=self.fg,
-            bg=self.card_bg,
-            activebackground=self.card_bg,
+            bg=self.bg,
+            activebackground=self.bg,
             activeforeground=self.fg,
-            selectcolor=self.bg,
+            selectcolor=self.input_bg,
+            bd=0,
+            highlightthickness=0,
             command=self.on_boot_toggle,
             cursor="hand2"
         )
         self.chk_boot.pack(anchor="w")
 
-        lbl_boot_help = tk.Label(
-            card,
-            text="Launches the fake screen in fullscreen lockdown on Windows boot and stays in the background.",
+        tk.Label(
+            container,
+            text="Shows the screen on startup and stays in background",
             font=("Segoe UI", 8),
             fg=self.fg_muted,
-            bg=self.card_bg,
-            wraplength=380,
-            justify="left"
-        )
-        lbl_boot_help.pack(anchor="w", padx=(24, 0), pady=(0, 8))
-
-        bg_row = tk.Frame(card, bg=self.card_bg)
-        bg_row.pack(fill="x", anchor="w")
+            bg=self.bg
+        ).pack(anchor="w", padx=(24, 0), pady=(0, 10))
 
         self.chk_bg_only = tk.Checkbutton(
-            bg_row,
-            text="Shortcut trigger only (stays in background)",
+            container,
+            text="Shortcut trigger only",
             variable=self.bg_only_var,
-            font=("Segoe UI", 10, "bold"),
+            font=("Segoe UI", 10),
             fg=self.fg,
-            bg=self.card_bg,
-            activebackground=self.card_bg,
+            bg=self.bg,
+            activebackground=self.bg,
             activeforeground=self.fg,
-            selectcolor=self.bg,
+            selectcolor=self.input_bg,
+            bd=0,
+            highlightthickness=0,
             command=self.on_bg_only_toggle,
             cursor="hand2"
         )
         self.chk_bg_only.pack(anchor="w")
 
-        lbl_bg_help = tk.Label(
-            card,
-            text="Starts the listener silently in the background on boot — won't show the screen until you press your shortcut key.",
+        tk.Label(
+            container,
+            text="Runs silently on startup until you press the shortcut",
             font=("Segoe UI", 8),
             fg=self.fg_muted,
-            bg=self.card_bg,
-            wraplength=380,
-            justify="left"
-        )
-        lbl_bg_help.pack(anchor="w", padx=(24, 0), pady=(0, 2))
+            bg=self.bg
+        ).pack(anchor="w", padx=(24, 0), pady=(0, 4))
 
-        # Primary Action Button
-        self.btn_preview = tk.Button(
-            container,
-            text="▶   Preview Screen Now",
-            font=("Segoe UI", 10, "bold"),
-            bg=self.accent,
-            fg="#ffffff",
-            activebackground=self.accent_hover,
-            activeforeground="#ffffff",
-            relief="flat",
-            pady=10,
-            cursor="hand2",
-            command=self.on_preview_screen
-        )
-        self.btn_preview.pack(fill="x", pady=(2, 14))
-
-        # Footer Status Note
+        # Minimal footer hint
         self.lbl_hint = tk.Label(
             container,
-            text=f"Press {self.current_hotkey_disp} to Show / Hide screen  •  All input locked while active",
+            text=f"Press {self.current_hotkey_disp} to toggle",
             font=("Segoe UI", 8),
-            fg=self.fg_muted,
-            bg=self.bg,
-            justify="center"
+            fg="#6c6c75",
+            bg=self.bg
         )
-        self.lbl_hint.pack(side="bottom")
+        self.lbl_hint.pack(side="bottom", pady=(10, 0))
 
     def on_hotkey_dropdown_selected(self, event=None):
         selected = self.combo_hotkey.get()
@@ -769,9 +737,7 @@ class ProfessionalApp(tk.Tk):
         cfg["hotkey_display"] = self.current_hotkey_disp
         save_config(cfg)
 
-        self.lbl_hint.config(
-            text=f"Press {self.current_hotkey_disp} to Show / Hide screen  •  All input locked while active"
-        )
+        self.lbl_hint.config(text=f"Press {self.current_hotkey_disp} to toggle")
 
         # Silently restart listener to apply new key immediately
         restart_listener()
@@ -881,12 +847,6 @@ class ProfessionalApp(tk.Tk):
             save_config(cfg)
             if not self.boot_var.get():
                 self._apply_startup_mode_async(False, False, "", "")
-
-    def on_preview_screen(self):
-        self.on_config_change()
-        os_key = OS_MAP.get(self.os_var.get(), "win11")
-        type_key = TYPE_MAP.get(self.type_var.get(), "update")
-        launch_screen(os_key, type_key)
 
     def poll_status(self):
         if getattr(self, "_mode_busy", False):
