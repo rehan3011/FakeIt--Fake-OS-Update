@@ -129,23 +129,34 @@ ReadConfigBool(key, defaultVal := false) {
 }
 
 Global FakeScreenPid := 0
+Global LastToggleTick := 0
+Global ScreenTitleMarker := "__AGY_FAKEIT_SCREEN__"
 
-; Safely close ONLY the fake update screen window without touching any other apps
-CloseFakeScreen() {
-    global FakeScreenPid
-    exactTitle := "__AGY_FAKEIT_SCREEN__"
-
-    ; Use exact title match mode (3) so no other application or folder window is EVER matched
+; Check whether a fake update screen window is currently open
+IsFakeScreenOpen() {
+    global ScreenTitleMarker
     prevMode := A_TitleMatchMode
-    SetTitleMatchMode(3)
+    SetTitleMatchMode(2) ; Substring match (Edge/Chrome append " - Microsoft Edge" / " - Google Chrome")
+    found := WinExist(ScreenTitleMarker) || WinExist("__AGY_FAKE_OS_UPDATE_SCREEN__")
+    SetTitleMatchMode(prevMode)
+    return found ? true : false
+}
 
-    ; Close window with the exact unique title
-    while (hWnd := WinExist(exactTitle)) {
-        try PostMessage(0x0010, 0, 0, , hWnd) ; WM_CLOSE
-        if !WinWaitClose(hWnd, , 0.4) {
-            try WinClose(hWnd)
-            if !WinWaitClose(hWnd, , 0.3) {
-                try WinKill(hWnd)
+; Safely close ONLY the fake update screen window(s) without touching any other apps
+CloseFakeScreen() {
+    global FakeScreenPid, ScreenTitleMarker
+
+    prevMode := A_TitleMatchMode
+    SetTitleMatchMode(2) ; Substring match so "- Microsoft Edge" / "- Google Chrome" titles match
+
+    for marker in [ScreenTitleMarker, "__AGY_FAKE_OS_UPDATE_SCREEN__"] {
+        while (hWnd := WinExist(marker)) {
+            try PostMessage(0x0010, 0, 0, , hWnd) ; WM_CLOSE
+            if !WinWaitClose(hWnd, , 0.5) {
+                try WinClose(hWnd)
+                if !WinWaitClose(hWnd, , 0.3) {
+                    try WinKill(hWnd)
+                }
             }
         }
     }
@@ -162,6 +173,10 @@ CloseFakeScreen() {
 ; Launch the fullscreen fake update screen
 LaunchFakeScreen() {
     global FakeScreenPid
+    ; Never launch a duplicate screen if one is already open
+    if IsFakeScreenOpen()
+        return
+
     os := ReadConfigVal("selected_os", "win11")
     screenType := ReadConfigVal("screen_type", "update")
     speed := ReadConfigVal("speed", "realistic")
@@ -186,10 +201,19 @@ LaunchFakeScreen() {
 
 ; Main toggle function: shows or hides fake screen, hides/restores cursor and taskbar
 ToggleFakeScreen(*) {
-    global Toggle
-    Toggle := !Toggle
+    global Toggle, LastToggleTick
 
-    if (Toggle) {
+    ; Debounce rapid duplicate hotkey triggers
+    now := A_TickCount
+    if (LastToggleTick > 0 && (now - LastToggleTick) < 400)
+        return
+    LastToggleTick := now
+
+    ; Decide based on actual window state as well as Toggle so state never drifts
+    shouldClose := Toggle || IsFakeScreenOpen()
+
+    if (!shouldClose) {
+        Toggle := 1
         ; --- ACTIVATE FAKE UPDATE SCREEN ---
         ; Hide Windows Taskbar and Cursor completely
         try WinHide("ahk_class Shell_TrayWnd")
@@ -206,6 +230,7 @@ ToggleFakeScreen(*) {
         ; Block standard input
         try BlockInput("On")
     } else {
+        Toggle := 0
         ; --- RESTORE NORMAL SYSTEM STATE ---
         try BlockInput("Off")
         SystemCursor(false)
