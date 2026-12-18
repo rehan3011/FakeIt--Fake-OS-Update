@@ -778,7 +778,54 @@ class ProfessionalApp(tk.Tk):
         cfg["screen_type"] = type_key
         save_config(cfg)
 
+    def _set_mode_loading(self, busy: bool):
+        self._mode_busy = busy
+        if busy:
+            self.chk_boot.config(state="disabled", cursor="no")
+            self.chk_bg_only.config(state="disabled", cursor="no")
+            self.config(cursor="no")
+            self._anim_step = 0
+            self._animate_saving()
+        else:
+            self.chk_boot.config(state="normal", cursor="hand2")
+            self.chk_bg_only.config(state="normal", cursor="hand2")
+            self.config(cursor="")
+            is_running, _ = get_listener_status()
+            if is_running:
+                self.lbl_status_pill.config(text="● Active", fg=self.green)
+            else:
+                self.lbl_status_pill.config(text="○ Inactive", fg=self.fg_muted)
+
+    def _animate_saving(self):
+        if not getattr(self, "_mode_busy", False):
+            return
+        dots = "." * ((self._anim_step % 3) + 1)
+        self.lbl_status_pill.config(text=f"● Saving{dots}", fg=self.accent)
+        self._anim_step += 1
+        self.after(220, self._animate_saving)
+
+    def _apply_startup_mode_async(self, enable_shortcut: bool, show_on_boot: bool, title: str, message: str):
+        if getattr(self, "_mode_busy", False):
+            return
+        self._set_mode_loading(True)
+
+        def _worker():
+            ok, msg = set_startup_shortcut(enable_shortcut, show_on_boot=show_on_boot)
+            if enable_shortcut:
+                start_listener()
+
+            def _done():
+                self._set_mode_loading(False)
+                if ok and title and message:
+                    messagebox.showinfo(title, message)
+
+            self.after(0, _done)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
     def on_boot_toggle(self):
+        if getattr(self, "_mode_busy", False):
+            return
         enabled = self.boot_var.get()
         if enabled:
             self.bg_only_var.set(False)
@@ -790,20 +837,24 @@ class ProfessionalApp(tk.Tk):
         cfg["shortcut_only_bg"] = not enabled
         save_config(cfg)
 
-        ok, msg = set_startup_shortcut(True, show_on_boot=enabled)
-        start_listener()
-        if enabled and ok:
-            messagebox.showinfo(
+        if enabled:
+            self._apply_startup_mode_async(
+                True,
+                True,
                 "Boot Launch Enabled",
                 "Start on boot is enabled!\nThe fake update screen will appear on Windows boot and stay running in the background.\n\nPress your shortcut key anytime to show or hide the screen."
             )
-        elif not enabled and ok:
-            messagebox.showinfo(
+        else:
+            self._apply_startup_mode_async(
+                True,
+                False,
                 "Shortcut-Only Mode Enabled",
                 "The listener will start silently in the background on boot and won't show the screen until you press your shortcut key."
             )
 
     def on_bg_only_toggle(self):
+        if getattr(self, "_mode_busy", False):
+            return
         enabled = self.bg_only_var.get()
         if enabled:
             self.boot_var.set(False)
@@ -812,19 +863,18 @@ class ProfessionalApp(tk.Tk):
             cfg["shortcut_only_bg"] = True
             save_config(cfg)
 
-            ok, msg = set_startup_shortcut(True, show_on_boot=False)
-            start_listener()
-            if ok:
-                messagebox.showinfo(
-                    "Shortcut-Only Mode Enabled",
-                    "The listener will start silently in the background on boot and won't show the screen until you press your shortcut key."
-                )
+            self._apply_startup_mode_async(
+                True,
+                False,
+                "Shortcut-Only Mode Enabled",
+                "The listener will start silently in the background on boot and won't show the screen until you press your shortcut key."
+            )
         else:
             cfg = load_config()
             cfg["shortcut_only_bg"] = False
             save_config(cfg)
             if not self.boot_var.get():
-                set_startup_shortcut(False)
+                self._apply_startup_mode_async(False, False, "", "")
 
     def on_preview_screen(self):
         self.on_config_change()
@@ -833,6 +883,9 @@ class ProfessionalApp(tk.Tk):
         launch_screen(os_key, type_key)
 
     def poll_status(self):
+        if getattr(self, "_mode_busy", False):
+            self.after(2000, self.poll_status)
+            return
         is_running, pid = get_listener_status()
         if is_running:
             self.lbl_status_pill.config(text="● Active", fg=self.green)
