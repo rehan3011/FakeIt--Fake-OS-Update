@@ -18,6 +18,19 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 # Paths (persistent runtime dir for PyInstaller --onefile so assets aren't deleted on exit)
+def _safe_copy_file(src: pathlib.Path, dst: pathlib.Path):
+    """Copy a file, skipping gracefully if destination is locked by a running process."""
+    try:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists() and src.suffix.lower() == ".exe" and dst.stat().st_size == src.stat().st_size:
+            return
+        shutil.copy2(src, dst)
+    except (PermissionError, OSError):
+        # Likely AutoHotkey64.exe already running from the persistent folder; keep using it
+        if not dst.exists():
+            raise
+
+
 def _init_paths():
     if getattr(sys, "frozen", False):
         exe_dir = pathlib.Path(sys.executable).parent.resolve()
@@ -33,14 +46,17 @@ def _init_paths():
                 dst = base_dir / name
                 if src.exists():
                     if src.is_dir():
-                        shutil.copytree(src, dst, dirs_exist_ok=True)
+                        for item in src.rglob("*"):
+                            if item.is_file():
+                                rel = item.relative_to(src)
+                                _safe_copy_file(item, dst / rel)
                     else:
-                        shutil.copy2(src, dst)
+                        _safe_copy_file(src, dst)
             # Seed config.json only if user doesn't have one yet
             cfg_dst = base_dir / "config.json"
             cfg_src = meipass / "config.json"
             if not cfg_dst.exists() and cfg_src.exists():
-                shutil.copy2(cfg_src, cfg_dst)
+                _safe_copy_file(cfg_src, cfg_dst)
             return base_dir
         # --onedir build: assets live persistently inside _internal alongside the exe
         if (exe_dir / "screens").exists() and (exe_dir / "hotkey_listener.ahk").exists():
