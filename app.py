@@ -28,7 +28,7 @@ def _init_paths():
             base_dir = pathlib.Path(os.environ.get("LOCALAPPDATA", str(exe_dir))) / "FakeIt"
             base_dir.mkdir(parents=True, exist_ok=True)
             # Sync bundled read-only assets into persistent folder so detached AHK & browser keep working after exe exits
-            for name in ("bin", "screens", "hotkey_listener.ahk"):
+            for name in ("bin", "screens", "assets", "hotkey_listener.ahk"):
                 src = meipass / name
                 dst = base_dir / name
                 if src.exists():
@@ -54,6 +54,9 @@ CONFIG_FILE = APP_DIR / "config.json"
 PID_FILE = APP_DIR / "ahk_listener.pid"
 SCREENS_DIR = APP_DIR / "screens"
 INDEX_HTML = SCREENS_DIR / "index.html"
+ASSETS_DIR = APP_DIR / "assets"
+ICON_ICO = ASSETS_DIR / "icon.ico"
+ICON_PNG = ASSETS_DIR / "icon.png"
 AHK_SCRIPT = APP_DIR / "hotkey_listener.ahk"
 
 # Windows Startup Directory
@@ -325,12 +328,14 @@ def set_startup_shortcut(enable: bool):
 
             STARTUP_DIR.mkdir(parents=True, exist_ok=True)
             # Create shortcut with --boot argument cleanly using PowerShell
+            icon_line = f"$s.IconLocation = '{str(ICON_ICO)}'; " if ICON_ICO.exists() else ""
             ps_cmd = (
                 f"$ws = New-Object -ComObject WScript.Shell; "
                 f"$s = $ws.CreateShortcut('{str(STARTUP_SHORTCUT)}'); "
                 f"$s.TargetPath = '{str(ahk_exe)}'; "
                 f"$s.Arguments = [char]34 + '{str(AHK_SCRIPT)}' + [char]34 + ' --boot'; "
                 f"$s.WorkingDirectory = '{str(APP_DIR)}'; "
+                f"{icon_line}"
                 f"$s.Description = 'FakeIt Automatic Boot Launch'; "
                 f"$s.Save()"
             )
@@ -411,6 +416,22 @@ class ProfessionalApp(tk.Tk):
         self.geometry("480x615")
         self.resizable(False, False)
 
+        # Apply application icon
+        try:
+            if ICON_ICO.exists():
+                self.iconbitmap(default=str(ICON_ICO))
+        except Exception:
+            pass
+        self._header_icon = None
+        try:
+            if ICON_PNG.exists():
+                full_icon = tk.PhotoImage(file=str(ICON_PNG))
+                self.iconphoto(True, full_icon)
+                self._window_icon = full_icon
+                self._header_icon = full_icon.subsample(8, 8)
+        except Exception:
+            pass
+
         # Professional Dark Surface Palette
         self.bg = "#0f0f12"          # Deep obsidian
         self.card_bg = "#18181c"     # Elevated card
@@ -485,6 +506,10 @@ class ProfessionalApp(tk.Tk):
 
         title_row = tk.Frame(header_frame, bg=self.bg)
         title_row.pack(fill="x")
+
+        if self._header_icon is not None:
+            lbl_logo = tk.Label(title_row, image=self._header_icon, bg=self.bg)
+            lbl_logo.pack(side="left", padx=(0, 8))
 
         lbl_title = tk.Label(
             title_row,

@@ -65,6 +65,9 @@ CleanExit(ExitReason, ExitCode) {
 
 ; Setup System Tray Menu
 A_IconTip := "FakeIt Background Listener"
+if FileExist(A_ScriptDir . "\assets\icon.ico") {
+    try TraySetIcon(A_ScriptDir . "\assets\icon.ico")
+}
 Tray := A_TrayMenu
 Tray.Delete()
 Tray.Add("Toggle Fake Screen", (*) => ToggleFakeScreen())

@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🖥️ FakeIt
+<img src="assets/logo.png" alt="FakeIt Logo" width="160" />
+
+# FakeIt
 
 **Simulate realistic OS update and BSOD screens with one hotkey — featuring instant cursor hiding and full keyboard lockdown.**
 
