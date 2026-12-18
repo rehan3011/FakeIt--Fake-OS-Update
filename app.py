@@ -118,7 +118,7 @@ DEFAULT_CONFIG = {
     "speed": "realistic",
     "start_pct": 0,
     "start_on_boot": False,
-    "shortcut_only_bg": True
+    "shortcut_only_bg": False
 }
 
 
@@ -465,9 +465,15 @@ class ProfessionalApp(tk.Tk):
         # Config state
         self.config_data = load_config()
 
-        # Check if startup shortcut actually exists
-        boot_active = STARTUP_SHORTCUT.exists() or self.config_data.get("start_on_boot", False)
-        bg_only_active = not boot_active and self.config_data.get("shortcut_only_bg", True)
+        # Match checkboxes to the active Startup listener chosen by the user (none selected before first interaction)
+        if STARTUP_SHORTCUT.exists():
+            boot_active = bool(self.config_data.get("start_on_boot", False))
+            bg_only_active = bool(self.config_data.get("shortcut_only_bg", False))
+            if not boot_active and not bg_only_active:
+                bg_only_active = True
+        else:
+            boot_active = False
+            bg_only_active = False
 
         current_os_key = self.config_data.get("selected_os", "win11")
         current_type_key = self.config_data.get("screen_type", "update")
