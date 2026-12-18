@@ -15,7 +15,12 @@
 
 ---
 
-## ⬇️ Download
+##  Preview
+
+
+https://github.com/user-attachments/assets/ec8aa6c3-9224-4678-b25c-e83230d73943
+
+##  Download
 
 Download directly from **[GitHub Releases](https://github.com/rehan3011/Fake-OS-Update/releases/latest)** — no Python required:
 
@@ -26,7 +31,7 @@ Download directly from **[GitHub Releases](https://github.com/rehan3011/Fake-OS-
 
 ---
 
-## 🚀 Quick Start (From Source)
+##  Quick Start (From Source)
 
 Requires **Windows 10/11**, **Python 3.x** (with Tkinter), and **Edge/Chrome**. AutoHotkey v2 is bundled in `bin/`.
 
@@ -40,7 +45,7 @@ You can also launch with `LaunchSilently.vbs` (no console) or `FakeIt.bat`, or r
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
 - **8 OS Themes:** Windows 11, 10, 7, XP, macOS, Ubuntu 22.04 LTS, ChromeOS, and Android — each with **Update** and **BSOD** modes.
 - **Global Hotkey Toggle:** Default ``Ctrl + ` `` (customizable). First press activates fullscreen lockdown, hides the taskbar and cursor, and blocks keyboard input; second press restores everything.
