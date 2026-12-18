@@ -2,7 +2,7 @@
 #SingleInstance Force
 
 ; ==============================================================================
-; Fake Windows Update - AutoHotkey Background Listener (AHK v2)
+; FakeIt - AutoHotkey Background Listener (AHK v2)
 ; Handles global hotkey toggle, complete cursor hiding via SetSystemCursor,
 ; taskbar suppression, startup boot launch, and total keyboard lockdown.
 ; ==============================================================================
@@ -64,7 +64,7 @@ CleanExit(ExitReason, ExitCode) {
 }
 
 ; Setup System Tray Menu
-A_IconTip := "Fake Windows Update Background Listener"
+A_IconTip := "FakeIt Background Listener"
 Tray := A_TrayMenu
 Tray.Delete()
 Tray.Add("Toggle Fake Screen", (*) => ToggleFakeScreen())
@@ -133,7 +133,7 @@ Global FakeScreenPid := 0
 ; Safely close ONLY the fake update screen window without touching any other apps
 CloseFakeScreen() {
     global FakeScreenPid
-    exactTitle := "__AGY_FAKE_OS_UPDATE_SCREEN__"
+    exactTitle := "__AGY_FAKEIT_SCREEN__"
 
     ; Use exact title match mode (3) so no other application or folder window is EVER matched
     prevMode := A_TitleMatchMode
@@ -169,6 +169,10 @@ LaunchFakeScreen() {
     browser := FindBrowser()
     
     htmlPath := A_ScriptDir . "\screens\index.html"
+    if !FileExist(htmlPath) {
+        MsgBox("Screen file not found:`n" . htmlPath, "FakeIt", 16)
+        return
+    }
     fileUrl := "file:///" . StrReplace(htmlPath, "\", "/") . "?os=" . os . "&type=" . screenType . "&speed=" . speed . "&start=" . startPct
 
     FakeScreenPid := 0
@@ -266,16 +270,13 @@ Enter::return
 Esc::return
 #HotIf
 
-; Check if started in boot mode
+; Check if started in boot mode (only auto-trigger when explicitly launched with --boot)
 isBootMode := false
 for arg in A_Args {
     if (arg = "--boot" || arg = "/boot") {
         isBootMode := true
         break
     }
-}
-if (!isBootMode && (ReadConfigBool("start_on_boot", false) || ReadConfigVal("start_on_boot", "0") = "1")) {
-    isBootMode := true
 }
 
 ; If starting as soon as system boots, trigger fake update screen after short desktop init delay

@@ -1,9 +1,9 @@
 @echo off
-title Fake Windows Update Control Center
+title FakeIt Control Center
 cd /d "%~dp0"
 
 echo ========================================================
-echo   Fake Windows Update - Application Launcher
+echo   FakeIt - Application Launcher
 echo ========================================================
 echo.
 

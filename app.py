@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fake OS Update - Professional Control Center
+FakeIt - Professional Control Center
 Select OS version, screen mode, customize global shortcut,
 and enable automated boot launch with instant cursor hiding and complete lockdown.
 """
@@ -10,14 +10,46 @@ import sys
 import re
 import json
 import time
+import shutil
 import pathlib
 import threading
 import subprocess
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
-# Paths
-APP_DIR = pathlib.Path(__file__).parent.resolve()
+# Paths (persistent runtime dir for PyInstaller --onefile so assets aren't deleted on exit)
+def _init_paths():
+    if getattr(sys, "frozen", False):
+        exe_dir = pathlib.Path(sys.executable).parent.resolve()
+        meipass = pathlib.Path(getattr(sys, "_MEIPASS", exe_dir)).resolve()
+        # Check if running as a --onefile build (meipass is a temp dir outside exe_dir)
+        is_onefile = exe_dir not in meipass.parents and meipass != exe_dir
+        if is_onefile:
+            base_dir = pathlib.Path(os.environ.get("LOCALAPPDATA", str(exe_dir))) / "FakeIt"
+            base_dir.mkdir(parents=True, exist_ok=True)
+            # Sync bundled read-only assets into persistent folder so detached AHK & browser keep working after exe exits
+            for name in ("bin", "screens", "hotkey_listener.ahk"):
+                src = meipass / name
+                dst = base_dir / name
+                if src.exists():
+                    if src.is_dir():
+                        shutil.copytree(src, dst, dirs_exist_ok=True)
+                    else:
+                        shutil.copy2(src, dst)
+            # Seed config.json only if user doesn't have one yet
+            cfg_dst = base_dir / "config.json"
+            cfg_src = meipass / "config.json"
+            if not cfg_dst.exists() and cfg_src.exists():
+                shutil.copy2(cfg_src, cfg_dst)
+            return base_dir
+        # --onedir build: assets live persistently inside _internal alongside the exe
+        if (exe_dir / "screens").exists() and (exe_dir / "hotkey_listener.ahk").exists():
+            return exe_dir
+        return meipass
+    return pathlib.Path(__file__).parent.resolve()
+
+
+APP_DIR = _init_paths()
 CONFIG_FILE = APP_DIR / "config.json"
 PID_FILE = APP_DIR / "ahk_listener.pid"
 SCREENS_DIR = APP_DIR / "screens"
@@ -26,7 +58,8 @@ AHK_SCRIPT = APP_DIR / "hotkey_listener.ahk"
 
 # Windows Startup Directory
 STARTUP_DIR = pathlib.Path(os.path.expandvars(r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"))
-STARTUP_SHORTCUT = STARTUP_DIR / "FakeWindowsUpdateListener.lnk"
+STARTUP_SHORTCUT = STARTUP_DIR / "FakeItListener.lnk"
+LEGACY_STARTUP_SHORTCUT = STARTUP_DIR / "FakeWindowsUpdateListener.lnk"
 
 # Mappings
 OS_MAP = {
@@ -65,7 +98,8 @@ DEFAULT_CONFIG = {
     "hotkey_display": "Ctrl + `",
     "speed": "realistic",
     "start_pct": 0,
-    "start_on_boot": False
+    "start_on_boot": False,
+    "shortcut_only_bg": True
 }
 
 
@@ -297,14 +331,18 @@ def set_startup_shortcut(enable: bool):
                 f"$s.TargetPath = '{str(ahk_exe)}'; "
                 f"$s.Arguments = [char]34 + '{str(AHK_SCRIPT)}' + [char]34 + ' --boot'; "
                 f"$s.WorkingDirectory = '{str(APP_DIR)}'; "
-                f"$s.Description = 'Fake OS Update Automatic Boot Launch'; "
+                f"$s.Description = 'FakeIt Automatic Boot Launch'; "
                 f"$s.Save()"
             )
             subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True)
+            if LEGACY_STARTUP_SHORTCUT.exists():
+                LEGACY_STARTUP_SHORTCUT.unlink(missing_ok=True)
             return True, "Added to Windows Startup with boot launch"
         else:
             if STARTUP_SHORTCUT.exists():
                 STARTUP_SHORTCUT.unlink(missing_ok=True)
+            if LEGACY_STARTUP_SHORTCUT.exists():
+                LEGACY_STARTUP_SHORTCUT.unlink(missing_ok=True)
             return True, "Removed from Windows Startup"
     except Exception as e:
         return False, f"Failed updating Startup: {e}"
@@ -315,6 +353,9 @@ def launch_screen(os_key=None, type_key=None):
     sel_os = os_key or cfg.get("selected_os", "win11")
     sel_type = type_key or cfg.get("screen_type", "update")
     speed = cfg.get("speed", "realistic")
+
+    if not INDEX_HTML.exists():
+        return False, f"Screen file not found: {INDEX_HTML}"
 
     browser = find_browser_executable()
     file_url = f"file:///{str(INDEX_HTML).replace(os.sep, '/')}?os={sel_os}&type={sel_type}&speed={speed}"
@@ -366,8 +407,8 @@ def launch_screen(os_key=None, type_key=None):
 class ProfessionalApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Fake OS Update — Control Center")
-        self.geometry("480x560")
+        self.title("FakeIt — Control Center")
+        self.geometry("480x615")
         self.resizable(False, False)
 
         # Professional Dark Surface Palette
@@ -387,6 +428,7 @@ class ProfessionalApp(tk.Tk):
 
         # Check if startup shortcut actually exists
         boot_active = STARTUP_SHORTCUT.exists() or self.config_data.get("start_on_boot", False)
+        bg_only_active = not boot_active and self.config_data.get("shortcut_only_bg", True)
 
         current_os_key = self.config_data.get("selected_os", "win11")
         current_type_key = self.config_data.get("screen_type", "update")
@@ -397,6 +439,7 @@ class ProfessionalApp(tk.Tk):
         self.type_var = tk.StringVar(value=REVERSE_TYPE_MAP.get(current_type_key, "Update Screen"))
         self.hotkey_disp_var = tk.StringVar(value=self.current_hotkey_disp)
         self.boot_var = tk.BooleanVar(value=boot_active)
+        self.bg_only_var = tk.BooleanVar(value=bg_only_active)
         self.status_var = tk.StringVar(value="Active")
 
         self.setup_ttk_styles()
@@ -445,7 +488,7 @@ class ProfessionalApp(tk.Tk):
 
         lbl_title = tk.Label(
             title_row,
-            text="Fake OS Update",
+            text="FakeIt",
             font=("Segoe UI", 16, "bold"),
             fg=self.fg,
             bg=self.bg
@@ -544,13 +587,13 @@ class ProfessionalApp(tk.Tk):
         sep = tk.Frame(card, bg=self.border, height=1)
         sep.pack(fill="x", pady=(2, 12))
 
-        # 4. Feature: "Start as soon as the system boots"
+        # 4. Feature: Startup & Background Behavior (two mutually exclusive modes)
         boot_row = tk.Frame(card, bg=self.card_bg)
         boot_row.pack(fill="x", anchor="w")
 
         self.chk_boot = tk.Checkbutton(
             boot_row,
-            text="Start as soon as the system boots",
+            text="Start on boot (stays in background)",
             variable=self.boot_var,
             font=("Segoe UI", 10, "bold"),
             fg=self.fg,
@@ -565,14 +608,43 @@ class ProfessionalApp(tk.Tk):
 
         lbl_boot_help = tk.Label(
             card,
-            text="Automatically launches the fake screen in fullscreen lockdown on Windows boot.",
+            text="Launches the fake screen in fullscreen lockdown on Windows boot and stays in the background.",
             font=("Segoe UI", 8),
             fg=self.fg_muted,
             bg=self.card_bg,
             wraplength=380,
             justify="left"
         )
-        lbl_boot_help.pack(anchor="w", padx=(24, 0), pady=(0, 2))
+        lbl_boot_help.pack(anchor="w", padx=(24, 0), pady=(0, 8))
+
+        bg_row = tk.Frame(card, bg=self.card_bg)
+        bg_row.pack(fill="x", anchor="w")
+
+        self.chk_bg_only = tk.Checkbutton(
+            bg_row,
+            text="Shortcut trigger only (stays in background)",
+            variable=self.bg_only_var,
+            font=("Segoe UI", 10, "bold"),
+            fg=self.fg,
+            bg=self.card_bg,
+            activebackground=self.card_bg,
+            activeforeground=self.fg,
+            selectcolor=self.bg,
+            command=self.on_bg_only_toggle,
+            cursor="hand2"
+        )
+        self.chk_bg_only.pack(anchor="w")
+
+        lbl_bg_help = tk.Label(
+            card,
+            text="Does not start on boot — stays silently in the background until triggered by your shortcut key.",
+            font=("Segoe UI", 8),
+            fg=self.fg_muted,
+            bg=self.card_bg,
+            wraplength=380,
+            justify="left"
+        )
+        lbl_bg_help.pack(anchor="w", padx=(24, 0), pady=(0, 2))
 
         # Primary Action Button
         self.btn_preview = tk.Button(
@@ -665,18 +737,49 @@ class ProfessionalApp(tk.Tk):
 
     def on_boot_toggle(self):
         enabled = self.boot_var.get()
+        if enabled:
+            self.bg_only_var.set(False)
+        else:
+            self.bg_only_var.set(True)
+
         cfg = load_config()
         cfg["start_on_boot"] = enabled
+        cfg["shortcut_only_bg"] = not enabled
         save_config(cfg)
 
         ok, msg = set_startup_shortcut(enabled)
         if enabled and ok:
+            start_listener()
             messagebox.showinfo(
                 "Boot Launch Enabled",
-                "Start on boot is enabled!\nThe fake update screen will immediately appear in fullscreen lockdown as soon as Windows boots up.\n\nPress your shortcut key anytime to dismiss the screen."
+                "Start on boot is enabled!\nThe fake update screen will appear on Windows boot and stay running in the background.\n\nPress your shortcut key anytime to show or hide the screen."
             )
         elif not enabled and ok:
-            messagebox.showinfo("Boot Launch Disabled", "Start on boot has been disabled.")
+            start_listener()
+            messagebox.showinfo(
+                "Shortcut-Only Mode Enabled",
+                "Start on boot has been disabled.\nThe listener will stay in the background until you trigger it with your shortcut key."
+            )
+
+    def on_bg_only_toggle(self):
+        enabled = self.bg_only_var.get()
+        if enabled:
+            self.boot_var.set(False)
+            cfg = load_config()
+            cfg["start_on_boot"] = False
+            cfg["shortcut_only_bg"] = True
+            save_config(cfg)
+
+            set_startup_shortcut(False)
+            start_listener()
+            messagebox.showinfo(
+                "Shortcut-Only Mode Enabled",
+                "Start on boot is disabled.\nThe listener will stay silently in the background until you trigger it with your shortcut key."
+            )
+        else:
+            cfg = load_config()
+            cfg["shortcut_only_bg"] = False
+            save_config(cfg)
 
     def on_preview_screen(self):
         self.on_config_change()
