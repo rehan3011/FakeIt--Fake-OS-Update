@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🖥️ Fake OS Update
+# 🖥️ FakeIt
 
 **A modern desktop utility to simulate realistic OS update screens and crash (BSOD) screens across major operating systems — with global hotkey toggling, instant cursor hiding, and keyboard lockdown.**
 
@@ -8,10 +8,22 @@
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)
 ![AutoHotkey](https://img.shields.io/badge/AutoHotkey-v2.0-334455?style=flat-square&logo=autohotkey&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-Tkinter%20%2B%20Kiosk%20Web-2EA44F?style=flat-square)
+[![Latest Release](https://img.shields.io/github/v/release/rehan3011/Fake-OS-Update?style=flat-square&label=Release&color=blue)](https://github.com/rehan3011/Fake-OS-Update/releases/latest)
 
-[Features](#-features) • [Supported Systems](#-supported-operating-systems) • [Installation](#-installation) • [Usage](#-usage) • [Project Structure](#-project-structure) • [Disclaimer](#-disclaimer)
+[Download](#-download) • [Features](#-features) • [Supported Systems](#-supported-operating-systems) • [Installation](#-installation) • [Usage](#-usage) • [Project Structure](#-project-structure) • [Disclaimer](#-disclaimer)
 
 </div>
+
+---
+
+## ⬇️ Download
+
+Want to run it without installing Python? Grab the latest Windows build from **[GitHub Releases](https://github.com/rehan3011/Fake-OS-Update/releases/latest)**:
+
+- **`FakeIt-Portable.exe`** — Single-file portable executable (just download and run).
+- **`FakeIt-win64.zip`** — Folder-based build (extract and run `FakeIt.exe`).
+
+> Windows SmartScreen may show an "Unknown publisher" prompt for unsigned builds — click **More info → Run anyway** if you trust the download.
 
 ---
 
@@ -72,7 +84,7 @@ No external `pip` packages are required — the Control Center uses only Python'
 
 ### 3. (Optional) Create a Desktop Shortcut
 
-Double-click `Create_Desktop_Shortcut.bat` to place a **Fake Windows Update** shortcut on your Desktop that launches the app silently.
+Double-click `Create_Desktop_Shortcut.bat` to place a **FakeIt** shortcut on your Desktop that launches the app silently.
 
 ---
 
@@ -82,9 +94,9 @@ Double-click `Create_Desktop_Shortcut.bat` to place a **Fake Windows Update** sh
 
 | Method | How to Run |
 | :--- | :--- |
-| **Desktop Shortcut** | Double-click `Fake Windows Update.lnk` (after running `Create_Desktop_Shortcut.bat`) |
+| **Desktop Shortcut** | Double-click `FakeIt.lnk` (after running `Create_Desktop_Shortcut.bat`) |
 | **Silent Launcher** | Double-click `LaunchSilently.vbs` (no console window) |
-| **Batch Launcher** | Double-click `FakeWindowsUpdate.bat` |
+| **Batch Launcher** | Double-click `FakeIt.bat` |
 | **Command Line** | `python app.py` |
 
 ### Direct CLI Launch
@@ -144,7 +156,7 @@ Fake-OS-Update/
 ├── config.json                   # Persisted user preferences
 ├── Create_Desktop_Shortcut.bat   # Wrapper to create a Desktop shortcut
 ├── create_shortcut.ps1           # PowerShell shortcut generator
-├── FakeWindowsUpdate.bat         # Console launcher with Python check
+├── FakeIt.bat                    # Console launcher with Python check
 ├── hotkey_listener.ahk           # Global hotkey, cursor & lockdown service
 ├── LaunchSilently.vbs            # Windowless VBScript launcher
 └── README.md
