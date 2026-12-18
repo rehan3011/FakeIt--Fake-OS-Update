@@ -7,3 +7,9 @@ ahk_listener.pid
 *.lnk
 .vscode/
 .idea/
+
+# Build & packaging artifacts
+build/
+dist/
+packaging/
+*.spec
