@@ -5,5 +5,5 @@
   "hotkey_display": "Ctrl + `",
   "speed": "realistic",
   "start_pct": 0,
-  "start_on_boot": false
+  "start_on_boot": true
 }

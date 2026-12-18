@@ -1,35 +1,166 @@
-# Fake OS Update — Professional Control Center
+<div align="center">
 
-A sleek, professional desktop application to simulate authentic OS update screens and crash errors across major operating systems, with global shortcut triggering, complete keyboard lockdown, instant cursor hiding, and automated boot launch.
+# 🖥️ Fake OS Update
 
----
+**A modern desktop utility to simulate realistic OS update screens and crash (BSOD) screens across major operating systems — with global hotkey toggling, instant cursor hiding, and keyboard lockdown.**
 
-## ✨ Features & Interface
+![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)
+![AutoHotkey](https://img.shields.io/badge/AutoHotkey-v2.0-334455?style=flat-square&logo=autohotkey&logoColor=white)
+![UI](https://img.shields.io/badge/UI-Tkinter%20%2B%20Kiosk%20Web-2EA44F?style=flat-square)
 
-- **Professional Control Center:**
-  - **Operating System Dropdown:** Select between `Windows 11`, `Windows 10`, `Windows 7`, `Windows XP`, `macOS (Apple)`, `Ubuntu 22.04 LTS`, `ChromeOS`, or `Android System`.
-  - **Screen Mode Dropdown:** Select between `Update Screen` (realistic update progression) or `Blue Screen of Death (BSOD)` (authentic crash screen).
-  - **Toggle Shortcut Key Dropdown:** Select standard preset combinations (`Ctrl + \``, `Ctrl + Alt + U`, `Ctrl + Shift + U`, `Ctrl + Alt + W`, `Win + Ctrl + U`, `F9`, `F12`) or choose **`Custom Key...`** at the end of the menu to bind any custom shortcut (e.g. `Ctrl+Alt+K` or `F8`).
-  - **"Start as soon as the system boots" Option:** When enabled, the application installs a boot launch shortcut in the Windows Startup directory (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`), automatically launching the fullscreen fake update screen in full lockdown as soon as the system boots up.
-  - **Seamless Background Service:** The background listener runs quietly and automatically without requiring manual start/stop toggling.
-  - **Instant Cursor Hiding:** Zero visible cursor upon launch. Hardware-level pointer repositioning and `SetSystemCursor` ensure no cursor appears at any time while the screen is active.
+[Features](#-features) • [Supported Systems](#-supported-operating-systems) • [Installation](#-installation) • [Usage](#-usage) • [Project Structure](#-project-structure) • [Disclaimer](#-disclaimer)
 
-- **Global Shortcut Trigger & Total Lockdown:**
-  - Press your configured shortcut key anywhere in Windows:
-    - **First Press:** Activates the authentic fullscreen update/BSOD screen, hides the Windows Taskbar, hides the mouse cursor, and completely locks down keyboard input (all keys including <kbd>Esc</kbd>, <kbd>Alt</kbd>+<kbd>Tab</kbd>, <kbd>Alt</kbd>+<kbd>F4</kbd>, <kbd>Windows</kbd> key, etc. are suppressed).
-    - **Second Press:** Instantly dismisses the fake screen, restores the taskbar, mouse cursor, and normal keyboard input.
+</div>
 
 ---
 
-## 🚀 How to Launch the Application
+## ✨ Features
 
-- **Desktop Shortcut:** Double-click `Fake Windows Update.lnk` on your Desktop.
-- **Silent Launcher:** Double-click `LaunchSilently.vbs` (runs without opening a command prompt).
-- **Batch Launcher:** Double-click `FakeWindowsUpdate.bat`.
-- **Command Line:**
-  ```powershell
-  python app.py                       # Opens the professional Control Center
-  python app.py --launch win11 update # Directly launches Windows 11 update
-  python app.py --launch macos update # Directly launches macOS update
-  python app.py --launch win11 bsod   # Directly launches Windows 11 BSOD
-  ```
+- **Control Center GUI** — Clean desktop interface built with Tkinter to configure the OS theme, screen mode, hotkey, and startup behavior.
+- **8 Operating System Themes** — Authentic full-screen update and crash simulations styled after Windows, macOS, Linux, ChromeOS, and Android.
+- **Global Hotkey Toggle** — Press your shortcut anywhere in Windows to trigger or dismiss the screen instantly:
+  - **1st Press:** Launches fullscreen kiosk mode, hides the Windows Taskbar and mouse cursor, and suppresses keyboard input (including `Esc`, `Alt+Tab`, `Alt+F4`, and `Win`).
+  - **2nd Press:** Immediately closes the screen and restores the taskbar, cursor, and normal keyboard input.
+- **Instant Cursor Hiding** — Parks the pointer off-screen and temporarily replaces system cursors via `SetSystemCursor`, restoring them automatically on exit.
+- **Custom Shortcuts** — Choose from built-in presets or define any custom key combination (e.g., `Ctrl+Alt+K`, `F8`).
+- **Optional Boot Launch** — Enable **"Start as soon as the system boots"** to install a Windows Startup shortcut that launches the listener automatically on login.
+- **Silent Background Mode** — Runs quietly via `LaunchSilently.vbs` and the bundled AutoHotkey v2 runtime with no lingering console window.
+
+---
+
+## 🎨 Supported Operating Systems
+
+| Operating System | Identifier | Modes |
+| :--- | :---: | :--- |
+| Windows 11 | `win11` | Update Screen / BSOD |
+| Windows 10 | `win10` | Update Screen / BSOD |
+| Windows 7 | `win7` | Update Screen / BSOD |
+| Windows XP | `winxp` | Update Screen / BSOD |
+| macOS (Apple) | `macos` | Update Screen / BSOD |
+| Ubuntu 22.04 LTS | `ubuntu` | Update Screen / BSOD |
+| ChromeOS | `chromeos` | Update Screen / BSOD |
+| Android System | `android` | Update Screen / BSOD |
+
+---
+
+## 📋 Requirements
+
+- **OS:** Windows 10 or Windows 11
+- **Python:** Python 3.x (with Tkinter, included by default in the standard Windows installer) added to `PATH`
+- **Browser:** Microsoft Edge or Google Chrome (used for borderless fullscreen kiosk rendering)
+- **AutoHotkey v2:** Bundled at `bin/AutoHotkey64.exe` — no separate install required
+
+---
+
+## 🚀 Installation
+
+### 1. Clone the Repository
+
+```powershell
+git clone https://github.com/rehan3011/Fake-OS-Update.git
+cd Fake-OS-Update
+```
+
+### 2. Verify Python Is Available
+
+```powershell
+python --version
+```
+
+No external `pip` packages are required — the Control Center uses only Python's standard library.
+
+### 3. (Optional) Create a Desktop Shortcut
+
+Double-click `Create_Desktop_Shortcut.bat` to place a **Fake Windows Update** shortcut on your Desktop that launches the app silently.
+
+---
+
+## 💻 Usage
+
+### Launch the Control Center
+
+| Method | How to Run |
+| :--- | :--- |
+| **Desktop Shortcut** | Double-click `Fake Windows Update.lnk` (after running `Create_Desktop_Shortcut.bat`) |
+| **Silent Launcher** | Double-click `LaunchSilently.vbs` (no console window) |
+| **Batch Launcher** | Double-click `FakeWindowsUpdate.bat` |
+| **Command Line** | `python app.py` |
+
+### Direct CLI Launch
+
+You can also open a specific screen directly from the terminal:
+
+```powershell
+python app.py                        # Open the Control Center
+python app.py --launch win11 update  # Launch Windows 11 update screen
+python app.py --launch macos update  # Launch macOS update screen
+python app.py --launch win11 bsod    # Launch Windows 11 BSOD screen
+```
+
+### Default Hotkey Presets
+
+The Control Center supports these presets out of the box, plus **Custom Key...** for any combination:
+
+| Shortcut | AHK Binding |
+| :--- | :---: |
+| ``Ctrl + ` `` *(default)* | `` ^` `` |
+| `Ctrl + Alt + U` | `^!u` |
+| `Ctrl + Shift + U` | `^+u` |
+| `Ctrl + Alt + W` | `^!w` |
+| `Win + Ctrl + U` | `#^u` |
+| `F9` / `F12` | `F9` / `F12` |
+
+---
+
+## ⚙️ Configuration
+
+Settings are stored in `config.json` and updated automatically when you use the Control Center:
+
+```json
+{
+  "selected_os": "win11",
+  "screen_type": "update",
+  "hotkey": "^`",
+  "hotkey_display": "Ctrl + `",
+  "speed": "realistic",
+  "start_pct": 0,
+  "start_on_boot": false
+}
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+Fake-OS-Update/
+├── bin/
+│   └── AutoHotkey64.exe          # Bundled AutoHotkey v2 runtime
+├── screens/
+│   ├── index.html                # Fullscreen OS update & BSOD renderer
+│   └── assets/                   # OS logos and background images
+├── app.py                        # Control Center GUI & CLI launcher
+├── config.json                   # Persisted user preferences
+├── Create_Desktop_Shortcut.bat   # Wrapper to create a Desktop shortcut
+├── create_shortcut.ps1           # PowerShell shortcut generator
+├── FakeWindowsUpdate.bat         # Console launcher with Python check
+├── hotkey_listener.ahk           # Global hotkey, cursor & lockdown service
+├── LaunchSilently.vbs            # Windowless VBScript launcher
+└── README.md
+```
+
+---
+
+## 🛠️ How It Works
+
+1. `app.py` provides the Control Center UI, writes preferences to `config.json`, manages the optional Windows Startup shortcut, and starts/reloads the background listener.
+2. `hotkey_listener.ahk` runs via the bundled `bin/AutoHotkey64.exe`, listens for the configured global shortcut, hides the taskbar and system cursor, and suppresses keyboard input while active.
+3. `screens/index.html` renders the selected OS update animation or crash screen in Edge/Chrome kiosk mode.
+4. Pressing the hotkey again (or exiting the listener from the system tray) restores the taskbar, cursor, and keyboard input.
+
+---
+
+## ⚠️ Disclaimer
+
+This project is intended for **harmless pranks, demonstrations, UI showcases, and testing**. Always use it responsibly and on machines you own or have permission to use. Pressing the configured global hotkey (default: ``Ctrl + ` ``) immediately exits the screen and restores normal control.
